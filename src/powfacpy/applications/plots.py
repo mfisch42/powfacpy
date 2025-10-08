@@ -67,6 +67,9 @@ class Plots(ApplicationBase):
           linewidth: double
           color: int
           label: str
+          calculation_type: str
+          add_curve_style: bool
+          curve_styles: list[int]
         """
         obj = self.act_prj._handle_single_pf_object_or_path_input(obj)
         if "results_obj" in kwargs:
@@ -104,6 +107,9 @@ class Plots(ApplicationBase):
               linewidth: double
               color: int
               label: str
+              calculation_type: str
+              add_curve_style: bool
+              curve_styles: list[int]
         """
         if graphics_page:
             self.set_active_graphics_page(graphics_page)
@@ -112,12 +118,19 @@ class Plots(ApplicationBase):
         data_series = self.get_data_series_of_active_plot()
         if "results_obj" in kwargs:
             data_series.SetAttribute("useIndividualResults", 1)
+        if "calculation_type" in kwargs:
+            data_series.SetAttribute("resultTypeFilter", kwargs['calculation_type']) 
+        if "add_curve_style" in kwargs:
+            data_series.SetAttribute("enableCurveShapes", 1)
+           
         obj = self.act_prj._handle_single_pf_object_or_path_input(obj)
         if isinstance(variables, str):
             variables = [variables]
-        for var in variables:
+        for idx, var in enumerate(variables):
             data_series.AddCurve(obj, var)
+            kwargs['index'] = idx
             self.set_curve_attributes(data_series, **kwargs)
+            
         self.active_graphics_page.Show()
 
     def set_active_graphics_page(self, page: str | GrpPage | SetVipage) -> None:
@@ -278,6 +291,11 @@ class Plots(ApplicationBase):
             else:
                 list_curveTableAttr = [kwargs["label"]]
             data_series.SetAttribute("curveTableLabel", list_curveTableAttr)
+        if  "curve_styles" in kwargs:
+            list_curveTableAttr = data_series.GetAttribute("curveTableSampleMarker")
+            list_curveTableAttr[curve_num] = kwargs["curve_styles"][kwargs['index']]
+            data_series.SetAttribute("curveTableSampleMarker", list_curveTableAttr)
+        
         if "results_obj" in kwargs:
             list_curveTableAttr = data_series.GetAttribute("curveTableResultFile")
             list_curveTableAttr[curve_num] = (
@@ -288,7 +306,7 @@ class Plots(ApplicationBase):
             data_series.SetAttribute("curveTableResultFile", list_curveTableAttr)
 
     def set_x_axis_attributes(self, **kwargs) -> None:
-        """Set y-axis attributes.
+        """Set x-axis attributes.
 
         Args:
           kwargs:
